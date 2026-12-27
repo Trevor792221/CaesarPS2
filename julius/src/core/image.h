@@ -25,7 +25,7 @@ enum {
  * Image metadata
  */
 typedef struct {
-    // This layout is written as-is by tools/build_data.py: keep both in sync
+    // This layout is written as-is by builder/convert.go: keep both in sync
     uint16_t width;
     uint16_t height;
     int16_t sprite_offset_x;

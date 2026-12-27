@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-/** Entry in the directory of the data archive, as written by tools/build_data.py */
+/** Entry in the directory of the data archive, as written by builder/convert.go */
 typedef struct {
     char name[44]; /**< Lower case name */
     uint32_t sector; /**< Start sector relative to the start of the archive */

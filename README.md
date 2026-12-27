@@ -1,17 +1,24 @@
 # Caesar 3 for the PlayStation 2
 
 A native PlayStation 2 port of [Julius](https://github.com/bvschaik/julius), the open source
-re-implementation of the Caesar 3 engine. The build script combines it with the data of your own copy
-of Caesar 3 into a bootable disc image. The game data is copyrighted and is not part of this repository.
+re-implementation of the Caesar 3 engine. A tool for Windows and Linux combines it with the data of your
+own copy of Caesar 3 into a bootable disc image. The game data is copyrighted and is not part of this
+repository.
 
-## Building
+## Creating the disc image
 
-You need Python 3, `genisoimage`, an installed copy of Caesar 3, and the
-[ps2dev](https://github.com/ps2dev/ps2dev) toolchain with `PS2SDK` and `GSKIT` set.
+You need an installed copy of Caesar 3, or a zip file of one, and about 600 MB of free space.
 
-    ./build.sh "/path/to/Caesar 3"
+- **Windows:** drop the game folder or zip file on `caesar3-ps2-builder-windows.exe`, or start it and choose
+  the folder. The image is created next to the program.
+- **Linux:** `./caesar3-ps2-builder-linux "/path/to/Caesar 3"`. The image is created in the current directory.
+  Without a path, it asks for one.
 
-The result is `build/Caesar3-PS2.iso`, about 515 MB.
+On both, `-o file.iso` selects another output file. The result is `Caesar3-PS2.iso`, about 515 MB.
+
+To build only the tool from source, you need Go: `cd builder && go build`. It contains a prebuilt copy of the
+PS2 program, `builder/julius.elf`. To build that as well, install the [ps2dev](https://github.com/ps2dev/ps2dev)
+toolchain, set `PS2SDK` and `GSKIT`, and run `./build.sh`.
 
 ## Running
 
@@ -52,7 +59,7 @@ Not available: the map editor, screenshots, and languages that need multibyte or
 - `julius/`: Julius, changed to draw 16-bit pixels, to use far less memory for images and videos, and to
   report failed saves. Everything has to fit in 32 MB.
 - `ps2/`: the platform code: video, sound mixer, controller, on-screen keyboard, disc and memory card.
-- `tools/build_data.py`: converts the images to the native format of the PS2 and packs all files into one
-  archive, so the console never has to search the disc.
+- `builder/`: the tool. It converts the images to the native format of the PS2, packs all files into one
+  archive, so the console never has to search the disc, and writes the disc image.
 
 Julius is licensed under the AGPL version 3, see `julius/LICENSE.txt`. The same license applies to this port.

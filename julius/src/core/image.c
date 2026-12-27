@@ -12,7 +12,7 @@
 /*
  * Image handling for the PlayStation 2.
  *
- * The original .sg2/.555 files are converted by tools/build_data.py into .img files, which contain
+ * The original .sg2/.555 files are converted by builder/convert.go into .img files, which contain
  * the index in the exact memory layout of 'image' plus pixels in the native format of the PS2.
  * That way they can be read straight into memory: with only 32 MB available, there is no room for a
  * second copy to convert from, nor for the 32-bit pixels the desktop version uses.
