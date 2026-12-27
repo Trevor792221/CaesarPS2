@@ -379,6 +379,10 @@ void sound_device_open(void)
         return;
     }
     ps2_boot_step("Starting the sound");
+    if (!ps2_wait_for_driver(AUDSRV_IRX, 0)) {
+        ps2_boot_step("  The sound driver does not respond");
+        return;
+    }
     if (audsrv_init() != 0) {
         printf("Unable to initialize sound: %s\n", audsrv_get_error_string());
         return;

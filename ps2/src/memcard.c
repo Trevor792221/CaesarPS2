@@ -17,6 +17,7 @@
 #define DIRECTORY "/JULIUSC3"
 #define MAX_FILES 100
 #define SMALL_FILE 8192
+#define MEMCARD_SERVER 0x80000400
 
 static struct {
     int initialized;
@@ -72,9 +73,9 @@ static int find_card(void)
 
 void ps2_memcard_init(void)
 {
-    data.initialized = mcInit(MC_TYPE_MC) >= 0;
+    data.initialized = ps2_wait_for_driver(MEMCARD_SERVER, 0) && mcInit(MC_TYPE_MC) >= 0;
     if (!data.initialized) {
-        printf("Unable to initialize memory card\n");
+        ps2_boot_step("  The memory card driver does not respond");
     }
 }
 

@@ -16,6 +16,8 @@
 #define PORT 0
 #define SLOT 0
 #define JOYSTICK_ID 1
+#define PAD_SERVER 0x80000100
+#define PAD_SERVER_ROM 0x8000010f
 #define JOYSTICK_GUID "ps2-dualshock"
 
 enum {
@@ -70,6 +72,9 @@ static void add_button(joystick_model *model, mapping_action action, int id)
 
 void ps2_pad_init(void)
 {
+    if (!ps2_wait_for_driver(PAD_SERVER, PAD_SERVER_ROM)) {
+        ps2_boot_fail("The controller driver does not respond.");
+    }
     padInit(0);
     if (!padPortOpen(PORT, SLOT, pad_buffer)) {
         printf("Unable to open controller port\n");

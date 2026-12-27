@@ -27,6 +27,9 @@
 #include <stdlib.h>
 #include <timer.h>
 
+#define DRIVER_TIMEOUT_MILLIS 5000
+#define MAX_MODULE_ID 0x7fff
+
 extern unsigned char libsd_irx[];
 extern unsigned int size_libsd_irx;
 extern unsigned char audsrv_irx[];
@@ -35,6 +38,24 @@ extern unsigned int size_audsrv_irx;
 unsigned int ps2_get_millis(void)
 {
     return (unsigned int) (GetTimerSystemTime() / (kBUSCLK / 1000));
+}
+
+int ps2_wait_for_driver(int server, int other_server)
+{
+    static SifRpcClientData_t client __attribute__((aligned(64)));
+    unsigned int start = ps2_get_millis();
+    do {
+        client.server = 0;
+        if (SifBindRpc(&client, server, 0) >= 0 && client.server) {
+            return 1;
+        }
+        client.server = 0;
+        if (other_server && SifBindRpc(&client, other_server, 0) >= 0 && client.server) {
+            return 1;
+        }
+        DelayThread(1000);
+    } while (ps2_get_millis() - start < DRIVER_TIMEOUT_MILLIS);
+    return 0;
 }
 
 static void load_rom_module(const char *name)
@@ -51,7 +72,9 @@ static int load_module(const char *name, void *module, unsigned int size)
     ps2_boot_step("Loading driver %s", name);
     int result = 0;
     int id = SifExecModuleBuffer(module, size, 0, NULL, &result);
-    if (id < 0 || result == 1) { // 1 = the module did not stay in memory
+    // Result 1 = the module did not stay in memory.
+    // When the I/O processor does not support this way of loading, the result is the address of the module.
+    if (id <= 0 || id > MAX_MODULE_ID || result == 1) {
         ps2_boot_step("  Failed: %d, %d", id, result);
         return 0;
     }
@@ -68,7 +91,10 @@ static void init_iop(void)
     SifInitRpc(0);
     SifInitIopHeap();
     SifLoadFileInit();
-    sbv_patch_enable_lmb();
+    int patch = sbv_patch_enable_lmb();
+    if (patch != 0) { // not a problem when the program that started the game did this already
+        ps2_boot_step("  Loading from memory: %d", patch);
+    }
     sbv_patch_disable_prefix_check();
 
     load_rom_module("rom0:SIO2MAN");

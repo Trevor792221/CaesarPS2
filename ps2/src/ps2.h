@@ -11,12 +11,20 @@ enum {
 };
 
 /** Shown when starting and after a crash. Increase it with every release of the program */
-#define PS2_BUILD "2"
+#define PS2_BUILD "3"
 
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 480
 
 unsigned int ps2_get_millis(void);
+
+/**
+ * Waits until a driver answers, for a limited time. The libraries wait forever when a driver is missing.
+ * @param server Number of the driver
+ * @param other_server Number in other versions of the driver, or 0
+ * @return True if the driver answers
+ */
+int ps2_wait_for_driver(int server, int other_server);
 
 // boot.c: startup screen. All functions do nothing when the game has started
 void ps2_boot_begin(pixel_t *canvas);

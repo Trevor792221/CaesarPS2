@@ -16,7 +16,9 @@
 #define BUFFER_SECTORS 16
 #define MAX_RETRIES 50
 #define CONNECT_TIMEOUT_MILLIS 10000
+#define DISC_TIMEOUT_MILLIS 30000
 
+#define CD_SERVER_INIT 0x80000592
 #define CD_SERVER_COMMANDS 0x80000595
 #define CD_COMMAND_READ 1
 
@@ -77,6 +79,18 @@ static int connect_server(void)
     return 1;
 }
 
+static int wait_for_disc(void)
+{
+    unsigned int start = ps2_get_millis();
+    while (sceCdDiskReady(1) != SCECdComplete) {
+        if (ps2_get_millis() - start > DISC_TIMEOUT_MILLIS) {
+            return 0;
+        }
+        DelayThread(10000);
+    }
+    return 1;
+}
+
 const char *pack_init(void)
 {
     ee_sema_t sema = {0};
@@ -85,10 +99,12 @@ const char *pack_init(void)
     data.sema = CreateSema(&sema);
 
     ps2_boot_step("Connecting to the disc drive");
+    if (!ps2_wait_for_driver(CD_SERVER_INIT, 0)) {
+        return "The disc driver does not respond.";
+    }
     sceCdInit(SCECdINIT);
     ps2_boot_step("Waiting for the disc");
-    sceCdDiskReady(0);
-    if (!connect_server()) {
+    if (!wait_for_disc() || !connect_server()) {
         return "The disc drive does not respond.";
     }
 
