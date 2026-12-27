@@ -61,6 +61,7 @@ typedef struct {
 } channel;
 
 static struct {
+    int available;
     int initialized;
     int lock;
     int disc_sema;
@@ -366,11 +367,18 @@ void ps2_sound_free_memory(void)
     }
 }
 
+void ps2_sound_set_available(int available)
+{
+    data.available = available;
+}
+
 void sound_device_open(void)
 {
-    if (data.initialized) {
+    // audsrv_init waits forever when its driver is not there
+    if (data.initialized || !data.available) {
         return;
     }
+    ps2_boot_step("Starting the sound");
     if (audsrv_init() != 0) {
         printf("Unable to initialize sound: %s\n", audsrv_get_error_string());
         return;

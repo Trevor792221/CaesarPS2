@@ -14,7 +14,8 @@ typedef struct {
     uint32_t unused[2];
 } pack_entry;
 
-int pack_init(void);
+/** @return Null, or a description of the problem */
+const char *pack_init(void);
 
 /** Finds a file, ignoring case and the type of slashes */
 const pack_entry *pack_find(const char *filename);

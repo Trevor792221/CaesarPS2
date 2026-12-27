@@ -106,6 +106,7 @@ static void full_path(const char *filename, char *path)
 
 int ps2_memcard_list(const memcard_file **files)
 {
+    ps2_boot_step("Reading the memory card");
     data.num_files = 0;
     data.is_listed = 1;
     *files = data.files;

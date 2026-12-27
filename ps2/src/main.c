@@ -10,6 +10,7 @@
 #include "game/game.h"
 #include "game/settings.h"
 #include "game/system.h"
+#include "graphics/graphics.h"
 #include "input/mouse.h"
 #include "pack.h"
 
@@ -38,26 +39,32 @@ unsigned int ps2_get_millis(void)
 
 static void load_rom_module(const char *name)
 {
+    ps2_boot_step("Loading driver %s", name);
     int id = SifLoadModule(name, 0, NULL);
     if (id < 0) {
-        printf("Unable to load %s: %d\n", name, id);
+        ps2_boot_step("  Failed: %d", id);
     }
 }
 
-static void load_module(const char *name, void *module, unsigned int size)
+static int load_module(const char *name, void *module, unsigned int size)
 {
+    ps2_boot_step("Loading driver %s", name);
     int result = 0;
     int id = SifExecModuleBuffer(module, size, 0, NULL, &result);
-    if (id < 0) {
-        printf("Unable to load %s: %d\n", name, id);
+    if (id < 0 || result == 1) { // 1 = the module did not stay in memory
+        ps2_boot_step("  Failed: %d, %d", id, result);
+        return 0;
     }
+    return 1;
 }
 
 static void init_iop(void)
 {
+    ps2_boot_step("Resetting the I/O processor");
     SifInitRpc(0);
     while (!SifIopReset("", 0)) {}
     while (!SifIopSync()) {}
+    ps2_boot_step("Connecting to the I/O processor");
     SifInitRpc(0);
     SifInitIopHeap();
     SifLoadFileInit();
@@ -68,8 +75,8 @@ static void init_iop(void)
     load_rom_module("rom0:MCMAN");
     load_rom_module("rom0:MCSERV");
     load_rom_module("rom0:PADMAN");
-    load_module("libsd", libsd_irx, size_libsd_irx);
-    load_module("audsrv", audsrv_irx, size_audsrv_irx);
+    ps2_sound_set_available(load_module("libsd", libsd_irx, size_libsd_irx) &&
+        load_module("audsrv", audsrv_irx, size_audsrv_irx));
 }
 
 /** Hold triangle during startup for progressive scan, for component cables */
@@ -97,22 +104,31 @@ static void run_frame(void)
 int main(int argc, char **argv)
 {
     ChangeThreadPriority(GetThreadId(), THREAD_PRIORITY_MAIN);
+    ps2_crash_init();
+    ps2_screen_init(0);
+    ps2_boot_begin(system_create_framebuffer(SCREEN_WIDTH, SCREEN_HEIGHT));
     init_iop();
 
+    ps2_boot_step("Starting the controller");
     ps2_pad_init();
+    ps2_boot_step("Starting the memory card");
     ps2_memcard_init();
-    if (!pack_init()) {
-        ps2_screen_fatal_error("Unable to read the game data from the disc.");
+    const char *error = pack_init();
+    if (error) {
+        ps2_boot_fail(error);
     }
-    ps2_screen_init(is_progressive_requested());
+    if (is_progressive_requested()) {
+        ps2_screen_init(1);
+    }
 
     if (!game_pre_init()) {
-        ps2_screen_fatal_error("Unable to load the game texts.");
+        ps2_boot_fail("Unable to load the game texts.");
     }
     time_set_millis(ps2_get_millis());
     if (!game_init()) {
-        ps2_screen_fatal_error("Unable to load the game graphics.");
+        ps2_boot_fail("Unable to load the game graphics.");
     }
+    ps2_boot_step("Starting the game");
 
     int x = SCREEN_WIDTH / 2;
     int y = SCREEN_HEIGHT / 2;
@@ -121,6 +137,7 @@ int main(int argc, char **argv)
     mouse_set_inside_window(1);
     mouse_set_window_focus(1);
 
+    ps2_boot_end();
     while (!ps2_screen_is_exit_requested()) {
         run_frame();
     }

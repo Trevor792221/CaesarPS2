@@ -11,7 +11,6 @@
 #include "input/cursor.h"
 #include "input/mouse.h"
 
-#include <debug.h>
 #include <dmaKit.h>
 #include <gsKit.h>
 #include <kernel.h>
@@ -42,6 +41,10 @@ static const color_t CURSOR_COLORS[] = {
 
 void ps2_screen_init(int progressive)
 {
+    if (data.gs) {
+        gsKit_deinit_global(data.gs);
+        data.gs = 0;
+    }
     GSGLOBAL *gs = gsKit_init_global();
     if (progressive) {
         gs->Mode = GS_MODE_DTV_480P;
@@ -78,14 +81,6 @@ void ps2_screen_init(int progressive)
     data.gs = gs;
 
     screen_set_resolution(SCREEN_WIDTH, SCREEN_HEIGHT);
-}
-
-void ps2_screen_fatal_error(const char *message)
-{
-    printf("%s\n", message);
-    init_scr();
-    scr_printf("\n\n\n   Caesar III could not be started\n\n   %s\n", message);
-    SleepThread();
 }
 
 pixel_t *system_create_framebuffer(int width, int height)
@@ -138,21 +133,17 @@ static void wait_for_drawing(void)
     }
 }
 
-void ps2_screen_present(void)
+static void send_canvas(void)
 {
-    GSGLOBAL *gs = data.gs;
-
-    ps2_keyboard_draw();
-    draw_cursor(0);
-
     SyncDCache(data.canvas, data.canvas + SCREEN_WIDTH * SCREEN_HEIGHT);
     gsKit_texture_send((u32 *) data.canvas, SCREEN_WIDTH, SCREEN_HEIGHT,
         data.texture.Vram, data.texture.PSM, data.texture.TBW, GS_CLUT_NONE);
     dmaKit_wait(DMA_CHANNEL_GIF, 0);
+}
 
-    draw_cursor(1);
-    ps2_keyboard_restore();
-
+static void draw_canvas(void)
+{
+    GSGLOBAL *gs = data.gs;
     int height = gs->Height == 512 ? SCREEN_HEIGHT : gs->Height;
     float y = (gs->Height - height) / 2;
     gsKit_clear(gs, GS_SETREG_RGBAQ(0, 0, 0, 0x80, 0));
@@ -166,6 +157,22 @@ void ps2_screen_present(void)
     gsKit_queue_exec(gs);
     wait_for_drawing();
     gsKit_sync_flip(gs);
+}
+
+void ps2_screen_show_canvas(void)
+{
+    send_canvas();
+    draw_canvas();
+}
+
+void ps2_screen_present(void)
+{
+    ps2_keyboard_draw();
+    draw_cursor(0);
+    send_canvas();
+    draw_cursor(1);
+    ps2_keyboard_restore();
+    draw_canvas();
 }
 
 int ps2_screen_is_exit_requested(void)

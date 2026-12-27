@@ -183,6 +183,7 @@ FILE *platform_file_manager_open_file(const char *filename, const char *mode)
     if (!entry) {
         return 0;
     }
+    ps2_boot_step("Loading %s", filename);
     disc_file *file = calloc(1, sizeof(disc_file));
     if (!file) {
         return 0;

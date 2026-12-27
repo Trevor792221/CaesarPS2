@@ -15,6 +15,7 @@
 #define MAX_SECTORS 64
 #define BUFFER_SECTORS 16
 #define MAX_RETRIES 50
+#define CONNECT_TIMEOUT_MILLIS 10000
 
 #define CD_SERVER_COMMANDS 0x80000595
 #define CD_COMMAND_READ 1
@@ -54,6 +55,7 @@ static int read_sectors(uint32_t sector, int count, void *buffer)
         SifWriteBackDCache(read_position, sizeof(read_position));
         if (SifCallRpc(&data.client, CD_COMMAND_READ, 0, args, sizeof(args), 0, 0, 0, 0) >= 0 &&
             sceCdGetError() == SCECdErNO) {
+            ps2_boot_progress(count * SECTOR_SIZE);
             return 1;
         }
         DelayThread(20000);
@@ -63,44 +65,56 @@ static int read_sectors(uint32_t sector, int count, void *buffer)
     return 0;
 }
 
-static void connect_server(void)
+static int connect_server(void)
 {
+    unsigned int start = ps2_get_millis();
     while (SifBindRpc(&data.client, CD_SERVER_COMMANDS, 0) < 0 || !data.client.server) {
+        if (ps2_get_millis() - start > CONNECT_TIMEOUT_MILLIS) {
+            return 0;
+        }
         DelayThread(1000);
     }
+    return 1;
 }
 
-int pack_init(void)
+const char *pack_init(void)
 {
     ee_sema_t sema = {0};
     sema.init_count = 1;
     sema.max_count = 1;
     data.sema = CreateSema(&sema);
 
+    ps2_boot_step("Connecting to the disc drive");
     sceCdInit(SCECdINIT);
+    ps2_boot_step("Waiting for the disc");
     sceCdDiskReady(0);
-    connect_server();
+    if (!connect_server()) {
+        return "The disc drive does not respond.";
+    }
+
+    ps2_boot_step("Looking for the game data");
 
     sceCdlFILE file;
     memset(&file, 0, sizeof(file));
     if (!sceCdSearchFile(&file, "\\C3DATA.PAK;1")) {
-        printf("C3DATA.PAK not found on disc\n");
-        return 0;
+        return "C3DATA.PAK was not found on the disc.";
     }
     data.start_sector = file.lsn;
 
-    if (!read_sectors(data.start_sector, 1, data.buffer) || memcmp(data.buffer, "C3PK", 4) != 0) {
-        printf("C3DATA.PAK is not valid\n");
-        return 0;
+    if (!read_sectors(data.start_sector, 1, data.buffer)) {
+        return "The disc can not be read.";
+    }
+    if (memcmp(data.buffer, "C3PK", 4) != 0) {
+        return "C3DATA.PAK is not valid.";
     }
     data.num_entries = ((uint32_t *) data.buffer)[1];
     int sectors = (16 + data.num_entries * sizeof(pack_entry) + SECTOR_SIZE - 1) / SECTOR_SIZE;
     uint8_t *directory = memalign(64, sectors * SECTOR_SIZE);
     if (!directory || !read_sectors(data.start_sector, sectors, directory)) {
-        return 0;
+        return "The list of files can not be read.";
     }
     data.entries = (pack_entry *) (directory + 16);
-    return 1;
+    return 0;
 }
 
 static void normalize(const char *filename, char *result, int size)

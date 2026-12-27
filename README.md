@@ -92,8 +92,12 @@ Hold triangle while starting for 480p on component cables.
 ## Status
 
 Tested with the Play! emulator 0.72: menus, videos, music, a new career, custom maps in all three climates,
-building, advisors, the empire map, saving and loading. It has **not** been tested on a real console,
-so the speed there is unknown.
+building, advisors, the empire map, saving and loading. On a real console it does **not work
+yet**: the first test stopped at a black screen, for a reason that is still unknown.
+
+If you try it on a console, wait at least two minutes: loading from a USB stick is slow. The startup screen
+shows what it is doing and how fast it loads. If it stops there, or shows a crash screen, please open an issue
+with a photo of the screen, the model of the console and how you started the game.
 
 Not available: the map editor, screenshots, and languages that need multibyte or Cyrillic fonts.
 

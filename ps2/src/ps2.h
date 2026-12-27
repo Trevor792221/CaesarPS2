@@ -10,19 +10,33 @@ enum {
     THREAD_PRIORITY_MAIN = 0x40
 };
 
+/** Shown when starting and after a crash. Increase it with every release of the program */
+#define PS2_BUILD "2"
+
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 480
 
 unsigned int ps2_get_millis(void);
 
+// boot.c: startup screen. All functions do nothing when the game has started
+void ps2_boot_begin(pixel_t *canvas);
+void ps2_boot_step(const char *format, ...) __attribute__((format(printf, 1, 2)));
+void ps2_boot_progress(int bytes);
+void ps2_boot_end(void);
+void ps2_boot_fail(const char *message) __attribute__((noreturn));
+
+// crash.c
+void ps2_crash_init(void);
+
 // screen.c
 void ps2_screen_init(int progressive);
-void ps2_screen_fatal_error(const char *message);
+void ps2_screen_show_canvas(void);
 /** Puts the canvas on the screen */
 void ps2_screen_present(void);
 int ps2_screen_is_exit_requested(void);
 
 // sound.c
+void ps2_sound_set_available(int available);
 /** Removes effects that are not playing from memory */
 void ps2_sound_free_memory(void);
 

@@ -4,7 +4,7 @@ BUILD = ../build/obj
 
 SOURCES = $(shell find $(JULIUS) -name '*.c' -not -path '*/platform/*' -not -name backtrace.c -not -name screenshot.c)
 EE_OBJS = $(patsubst $(JULIUS)/%.c,$(BUILD)/julius/%.o,$(SOURCES)) \
-	$(patsubst src/%.c,$(BUILD)/ps2/%.o,$(wildcard src/*.c)) \
+	$(patsubst src/%.c,$(BUILD)/ps2/%.o,$(wildcard src/*.c)) $(BUILD)/ps2/crash_handler.o \
 	$(BUILD)/libsd_irx.o $(BUILD)/audsrv_irx.o
 
 EE_BIN = ../build/julius.elf
@@ -22,6 +22,10 @@ $(BUILD)/julius/%.o: $(JULIUS)/%.c
 	$(EE_C_COMPILE) -c $< -o $@
 
 $(BUILD)/ps2/%.o: src/%.c
+	@mkdir -p $(@D)
+	$(EE_C_COMPILE) -c $< -o $@
+
+$(BUILD)/ps2/crash_handler.o: src/crash_handler.S
 	@mkdir -p $(@D)
 	$(EE_C_COMPILE) -c $< -o $@
 
