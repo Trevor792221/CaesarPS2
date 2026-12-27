@@ -16,6 +16,7 @@ import (
 type gameFiles struct {
 	fsys   fs.FS
 	root   string
+	parent string            // directory above fsys, empty for a zip file
 	paths  map[string]string // lower case name relative to root -> path in fsys
 	closer io.Closer
 }
@@ -27,6 +28,7 @@ func openGame(input string) (*gameFiles, error) {
 		return nil, fmt.Errorf("cannot open %s: %w", input, err)
 	}
 	g := &gameFiles{}
+	directory := input
 	switch {
 	case info.IsDir():
 		g.fsys = os.DirFS(input)
@@ -37,7 +39,13 @@ func openGame(input string) (*gameFiles, error) {
 		}
 		g.fsys, g.closer = z, z
 	default: // for example c3.exe
-		g.fsys = os.DirFS(filepath.Dir(input))
+		directory = filepath.Dir(input)
+		g.fsys = os.DirFS(directory)
+	}
+	if g.closer == nil {
+		if absolute, err := filepath.Abs(directory); err == nil {
+			g.parent = filepath.Dir(absolute)
+		}
 	}
 	if err := g.findRoot(input); err != nil {
 		g.close()
@@ -123,6 +131,10 @@ func (g *gameFiles) size(name string) (int64, error) {
 func (g *gameFiles) readGameArt() []byte {
 	if g.root != "." {
 		if data, err := fs.ReadFile(g.fsys, path.Join(path.Dir(g.root), "gameart.bmp")); err == nil {
+			return data
+		}
+	} else if g.parent != "" {
+		if data, err := os.ReadFile(filepath.Join(g.parent, "gameart.bmp")); err == nil {
 			return data
 		}
 	}

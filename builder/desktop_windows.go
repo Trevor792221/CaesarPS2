@@ -60,7 +60,7 @@ func (d *desktop) showChooser(title string) (string, bool) {
 	coInitialize.Call(0)
 
 	var path [syscall.MAX_PATH]uint16
-	titlePointer, err := syscall.UTF16PtrFromString(title + "\nChoose the folder, or a zip file of it.")
+	titlePointer, err := syscall.UTF16PtrFromString(title + ".\nA zip file of it works too.")
 	if err != nil {
 		return "", false
 	}

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/binary"
 	"io"
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
@@ -58,5 +60,27 @@ func TestArchiveDetectsChangedFile(t *testing.T) {
 	a.add(&archiveFile{name: "x", size: 3, load: func() ([]byte, error) { return []byte("four"), nil }})
 	if err := a.write(io.Discard, func(done, total int64) {}); err == nil {
 		t.Error("expected an error")
+	}
+}
+
+func TestGameArtAboveGame(t *testing.T) {
+	top := t.TempDir()
+	game := filepath.Join(top, "C3")
+	if err := os.Mkdir(game, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{filepath.Join(top, "gameart.bmp"), filepath.Join(game, "C3.ENG"), filepath.Join(game, "c3.exe")} {
+		if err := os.WriteFile(name, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, input := range []string{top, game, filepath.Join(game, "c3.exe")} {
+		g, err := openGame(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(g.readGameArt()) != "x" {
+			t.Errorf("cover not found from %s", input)
+		}
 	}
 }

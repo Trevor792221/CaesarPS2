@@ -13,27 +13,55 @@ repository.
 The buttons always download the newest version. See [all versions](https://github.com/Trevor792221/CaesarPS2/releases) for its number and what changed. The
 tool shows its own version when it starts, or with `-version`.
 
-## Creating the disc image
+## Instructions
 
-You need an installed copy of Caesar 3, or a zip file of one, and about 600 MB of free space.
+This is for the **Steam version** of Caesar 3. Install the game with Steam first, and have about 600 MB of
+free disk space.
 
-- **Windows:** drop the game folder or zip file on `caesar3-ps2-builder-windows.exe`, or start it and choose
-  the folder. The image is created next to the program.
-- **Linux:** unpack the download, then run `./caesar3-ps2-builder-linux "/path/to/Caesar 3"`. The image is created in the current directory.
-  Without a path, it asks for one.
+### 1. Find the C3 folder
 
-On both, `-o file.iso` selects another output file. The result is `Caesar3-PS2.iso`, about 515 MB.
+In Steam, right-click Caesar 3 and choose **Manage > Browse local files**. This opens the `Caesar 3` folder.
+The folder you need is **`C3`**, inside it. It is normally here:
 
-To build only the tool from source, you need Go: `cd builder && go build`. It contains a prebuilt copy of the
-PS2 program, `builder/julius.elf`. To build that as well, install the [ps2dev](https://github.com/ps2dev/ps2dev)
-toolchain, set `PS2SDK` and `GSKIT`, and run `./build.sh`.
+| System | Folder |
+| --- | --- |
+| Windows | `C:\Program Files (x86)\Steam\steamapps\common\Caesar 3\C3` |
+| Linux | `~/.local/share/Steam/steamapps/common/Caesar 3/C3` |
 
-### Versions
+If you installed the game in another Steam library, look for `steamapps/common/Caesar 3/C3` on that drive.
 
-When a change in `builder/` is pushed to the default branch, the [release workflow](.github/workflows/release.yml)
-tests it, creates the next version tag (`v1.0.0`, `v1.0.1`, ...) and publishes the downloads. To increase the
-minor or major number instead, start the workflow by hand from the Actions tab. After changing `ps2/` or
-`julius/`, run `./build.sh` and commit the new `builder/julius.elf`: that is what gets released.
+### 2. Create the disc image
+
+**Windows**
+
+1. Download the Windows tool with the button above.
+2. Double-click `caesar3-ps2-builder-windows.exe`. If Windows shows a warning because the program is not
+   signed, choose **More info**, then **Run anyway**.
+3. Select the `C3` folder and choose **OK**. You can also drag the `C3` folder onto the program instead.
+4. Wait for the message that the disc image is ready. `Caesar3-PS2.iso` is next to the program.
+
+**Linux**
+
+1. Download the Linux tool with the button above.
+2. In a terminal, go to the folder with the download, and run:
+
+   ```
+   tar xzf caesar3-ps2-builder-linux.tar.gz
+   ./caesar3-ps2-builder-linux ~/.local/share/Steam/steamapps/common/"Caesar 3"/C3
+   ```
+3. `Caesar3-PS2.iso` is in the same folder.
+
+The image is about 515 MB. To create it somewhere else, put `-o file.iso` before the game folder.
+
+### 3. Play
+
+Open the image in an emulator or on a console, see [Running](#running).
+
+### If it does not work
+
+- **"no installed copy of Caesar 3 was found"**: another folder was selected. Select the `C3` folder.
+- **"this copy of Caesar 3 is not complete"**: in Steam, open the properties of the game, and under
+  **Installed Files** verify the integrity of the game files.
 
 ## Running
 
@@ -68,6 +96,19 @@ building, advisors, the empire map, saving and loading. It has **not** been test
 so the speed there is unknown.
 
 Not available: the map editor, screenshots, and languages that need multibyte or Cyrillic fonts.
+
+## Building from source
+
+To build only the tool, you need Go: `cd builder && go build`. It contains a prebuilt copy of the
+PS2 program, `builder/julius.elf`. To build that as well, install the [ps2dev](https://github.com/ps2dev/ps2dev)
+toolchain, set `PS2SDK` and `GSKIT`, and run `./build.sh`.
+
+### Versions
+
+When a change in `builder/` is pushed to the default branch, the [release workflow](.github/workflows/release.yml)
+tests it, creates the next version tag (`v1.0.0`, `v1.0.1`, ...) and publishes the downloads. To increase the
+minor or major number instead, start the workflow by hand from the Actions tab. After changing `ps2/` or
+`julius/`, run `./build.sh` and commit the new `builder/julius.elf`: that is what gets released.
 
 ## How it works
 
