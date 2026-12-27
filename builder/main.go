@@ -24,6 +24,9 @@ const (
 //go:embed julius.elf
 var program []byte
 
+// Set by build.sh
+var version = "dev"
+
 const usage = `Creates a PlayStation 2 disc image from an installed copy of Caesar 3.
 
 Usage: %s [-o output.iso] [game]
@@ -131,15 +134,22 @@ func run(ui *userInterface, input, output string) error {
 
 func main() {
 	output := flag.String("o", "", "the disc image to create (default "+defaultOutput+")")
+	showVersion := flag.Bool("version", false, "show the version")
 	flag.Usage = func() {
 		fmt.Fprintf(flag.CommandLine.Output(), usage, filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
 	}
 	flag.Parse()
+	title := "Caesar 3 for PlayStation 2, disc image builder " + version
+	if *showVersion {
+		fmt.Println(title)
+		return
+	}
 	if flag.NArg() > 1 {
 		flag.Usage()
 		os.Exit(2)
 	}
+	fmt.Println(title)
 	ui := newUserInterface()
 	if err := run(ui, flag.Arg(0), *output); err != nil {
 		ui.fail(err)

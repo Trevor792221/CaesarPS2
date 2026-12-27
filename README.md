@@ -5,13 +5,21 @@ re-implementation of the Caesar 3 engine. A tool for Windows and Linux combines 
 own copy of Caesar 3 into a bootable disc image. The game data is copyrighted and is not part of this
 repository.
 
+## Download
+
+[![Download for Windows](docs/download-windows.svg)](https://github.com/Trevor792221/CaesarPS2/releases/latest/download/caesar3-ps2-builder-windows.exe)
+[![Download for Linux](docs/download-linux.svg)](https://github.com/Trevor792221/CaesarPS2/releases/latest/download/caesar3-ps2-builder-linux.tar.gz)
+
+The buttons always download the newest version. See [all versions](https://github.com/Trevor792221/CaesarPS2/releases) for its number and what changed. The
+tool shows its own version when it starts, or with `-version`.
+
 ## Creating the disc image
 
 You need an installed copy of Caesar 3, or a zip file of one, and about 600 MB of free space.
 
 - **Windows:** drop the game folder or zip file on `caesar3-ps2-builder-windows.exe`, or start it and choose
   the folder. The image is created next to the program.
-- **Linux:** `./caesar3-ps2-builder-linux "/path/to/Caesar 3"`. The image is created in the current directory.
+- **Linux:** unpack the download, then run `./caesar3-ps2-builder-linux "/path/to/Caesar 3"`. The image is created in the current directory.
   Without a path, it asks for one.
 
 On both, `-o file.iso` selects another output file. The result is `Caesar3-PS2.iso`, about 515 MB.
@@ -19,6 +27,13 @@ On both, `-o file.iso` selects another output file. The result is `Caesar3-PS2.i
 To build only the tool from source, you need Go: `cd builder && go build`. It contains a prebuilt copy of the
 PS2 program, `builder/julius.elf`. To build that as well, install the [ps2dev](https://github.com/ps2dev/ps2dev)
 toolchain, set `PS2SDK` and `GSKIT`, and run `./build.sh`.
+
+### Versions
+
+When a change in `builder/` is pushed to the default branch, the [release workflow](.github/workflows/release.yml)
+tests it, creates the next version tag (`v1.0.0`, `v1.0.1`, ...) and publishes the downloads. To increase the
+minor or major number instead, start the workflow by hand from the Actions tab. After changing `ps2/` or
+`julius/`, run `./build.sh` and commit the new `builder/julius.elf`: that is what gets released.
 
 ## Running
 

@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const windowTitle = "--title=Caesar 3 for PlayStation 2"
+var windowTitle = "--title=Caesar 3 for PlayStation 2 - " + version
 
 // desktop uses zenity when it is installed, the program is started from a file manager and has no terminal
 type desktop struct {

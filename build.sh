@@ -17,12 +17,7 @@ cd "$(dirname "$0")"
 make -C ps2 -j"$(nproc)"
 cp build/julius.elf builder/julius.elf
 
-build_tool() {
-    (cd builder && CGO_ENABLED=0 GOOS=$1 GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o "../build/$2" .)
-    echo "Created build/$2"
-}
-build_tool linux caesar3-ps2-builder-linux
-build_tool windows caesar3-ps2-builder-windows.exe
+builder/build.sh
 
 if [ -n "$GAME" ]; then
     go -C builder run . -o ../build/Caesar3-PS2.iso "$GAME"

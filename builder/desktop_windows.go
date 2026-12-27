@@ -92,7 +92,7 @@ func (d *desktop) showMessage(message string, isError bool) {
 	if err != nil {
 		return
 	}
-	title, _ := syscall.UTF16PtrFromString("Caesar 3 for PlayStation 2")
+	title, _ := syscall.UTF16PtrFromString("Caesar 3 for PlayStation 2 - " + version)
 	flags := uintptr(mbIconInformation | mbSetForeground)
 	if isError {
 		flags = mbIconError | mbSetForeground

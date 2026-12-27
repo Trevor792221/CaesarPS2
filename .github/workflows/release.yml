@@ -1,0 +1,79 @@
+# Tests the tools. On the default branch, it then creates the next version tag and a release with the downloads.
+# Every change to the tools increments the last number of the version. For a larger step, start this
+# workflow by hand (Actions > Release > Run workflow) and choose "minor" or "major".
+name: Release
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'builder/**'
+      - '!builder/**_test.go'
+  workflow_dispatch:
+    inputs:
+      increment:
+        description: Part of the version to increment
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: builder
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+          cache: false
+      - run: go vet .
+      - run: go test .
+      - run: go run . -version
+
+  release:
+    needs: test
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    # One at a time, so that two changes never get the same version
+    concurrency:
+      group: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all tags
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+          cache: false
+      - name: Create the version tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INCREMENT: ${{ inputs.increment || 'patch' }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$(git tag --points-at HEAD --list 'v*')" ]; then
+            echo "This commit was already released"
+            exit 0
+          fi
+          version=$(.github/next-version.sh "$INCREMENT")
+          previous=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          builder/build.sh "$version" dist
+          dist/caesar3-ps2-builder-linux -version | grep -F "$version"
+          {
+            echo "Changes:"
+            git log --no-merges --format='- %s' ${previous:+"$previous.."}HEAD -- builder
+          } > notes.md
+          # The tag and the downloads become visible together
+          gh release create "$version" --target "$GITHUB_SHA" --title "Version ${version#v}" --latest \
+            --notes-file notes.md \
+            dist/caesar3-ps2-builder-windows.exe dist/caesar3-ps2-builder-linux.tar.gz
