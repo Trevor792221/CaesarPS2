@@ -41,11 +41,11 @@ func (ui *userInterface) progress(done, total int64) {
 
 func (ui *userInterface) chooseGame() (string, error) {
 	if ui.fromDesktop {
-		if path, shown := ui.showChooser("Choose the C3 folder in steamapps/common/Caesar 3"); shown {
+		if path, shown := ui.showChooser("Choose the Caesar 3 folder in steamapps/common"); shown {
 			return path, nil
 		}
 	}
-	fmt.Print("Path of the C3 folder in steamapps/common/Caesar 3, or a zip file of it: ")
+	fmt.Print("Path of the Caesar 3 folder in steamapps/common, or a zip file of it: ")
 	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
 	if err != nil && strings.TrimSpace(line) == "" {
 		return "", fmt.Errorf("no game was chosen")

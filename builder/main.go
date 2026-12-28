@@ -31,7 +31,7 @@ const usage = `Creates a PlayStation 2 disc image from an installed copy of Caes
 
 Usage: %s [-o output.iso] [game]
 
-  game   the C3 folder of the Steam version (steamapps/common/Caesar 3/C3), or a zip file of it.
+  game   the folder of the Steam version (steamapps/common/Caesar 3), or a zip file of it.
          Without it, you are asked to choose.
 
 Based on Julius, https://github.com/bvschaik/julius. Licensed under the AGPL version 3.
