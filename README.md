@@ -94,12 +94,13 @@ Hold triangle while starting for 480p on component cables.
 
 Tested with the Play! emulator 0.72: menus, videos, music, a new career, custom maps in all three climates,
 building, advisors, the empire map, saving and loading. It also starts and reaches
-the menu in PCSX2 2.4. It is **not confirmed to work on a real console yet**: versions before 1.0.4 crash at startup
-with the video mode option (GSM) of Open PS2 Loader. That should be fixed in 1.0.4.
+the menu in PCSX2 2.4. It **works on a real
+PlayStation 2**, started from an internal SSD. Use version 1.0.4 or newer: older versions crash at startup with the
+video mode option (GSM) of Open PS2 Loader.
 
-If you try it on a console, wait at least two minutes: loading from a USB stick is slow. The startup screen
-shows what it is doing and how fast it loads. If it stops there, or shows a crash screen, please open an issue
-with a photo of the screen, the model of the console and how you started the game.
+Loading from a USB stick is slow, so wait at least two minutes. The startup screen shows what it is doing and how
+fast it loads. If it stops there, or shows a crash screen, please open an issue with a photo of the screen, the
+model of the console and how you started the game.
 
 Not available: the map editor, screenshots, and languages that need multibyte or Cyrillic fonts.
 
