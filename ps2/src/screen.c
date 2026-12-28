@@ -175,6 +175,15 @@ void ps2_screen_present(void)
     draw_canvas();
 }
 
+void ps2_screen_off(void)
+{
+    // No picture and no frame buffer: loaders with an in-game menu then leave the game without showing it
+    *GS_PMODE = 0;
+    *GS_DISPFB1 = 0;
+    *GS_DISPFB2 = 0;
+    asm volatile("sync.l\n nop"); // keeps the last write out of the delay slot of the return, see gskit/gsInit.c
+}
+
 int ps2_screen_is_exit_requested(void)
 {
     return data.exit_requested;

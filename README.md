@@ -89,6 +89,12 @@ Hold triangle while starting for 480p on component cables.
 | Start | Pause |
 | Select | Show or hide the on-screen keyboard |
 | Select + up / down | Game speed |
+| L1 + L2 + R1 + R2 + Start + Select | Leave the game without saving |
+
+Leaving the game goes to the PS2 browser, or back to the program that started it when that is configured there. In
+Open PS2 Loader and RiptOPL, set the **IGR Path** to the ELF file of the loader to return to it. The button
+combination is the one of the loader itself, so it also opens the in-game menu of RiptOPL when that is enabled. This
+needs version 1.0.6 or newer.
 
 ## Status
 

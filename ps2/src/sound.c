@@ -12,6 +12,7 @@
 #include "ps2.h"
 
 #include <audsrv.h>
+#include <delaythread.h>
 #include <kernel.h>
 #include <malloc.h>
 #include <stdio.h>
@@ -30,6 +31,7 @@
 #define CUSTOM_BUFFER_FRAMES 65536 // power of 2
 
 #define THREAD_STACK_SIZE 16384
+#define SHUTDOWN_MILLIS 2000
 
 typedef struct {
     const pack_entry *entry;
@@ -63,6 +65,9 @@ typedef struct {
 static struct {
     int available;
     int initialized;
+    volatile int stopping;
+    volatile int audio_stopped;
+    volatile int disc_stopped;
     int lock;
     int disc_sema;
     stream music;
@@ -192,7 +197,7 @@ static void audio_thread(void *arg)
 {
     static int mix[2 * BLOCK_FRAMES];
     static int16_t output[2 * BLOCK_FRAMES] __attribute__((aligned(64)));
-    while (1) {
+    while (!data.stopping) {
         memset(mix, 0, sizeof(mix));
         lock();
         mix_stream(&data.music, mix);
@@ -215,6 +220,8 @@ static void audio_thread(void *arg)
         audsrv_wait_audio(sizeof(output));
         audsrv_play_audio((const char *) output, sizeof(output));
     }
+    data.audio_stopped = 1;
+    ExitThread();
 }
 
 // Disc thread
@@ -297,7 +304,7 @@ static int load_pending_effect(void)
     uint8_t *samples = fits ? memalign(64, (size + 63) & ~63) : 0;
     // In parts, to be able to keep the music going
     int loaded = 0;
-    while (samples && loaded < size) {
+    while (samples && loaded < size && !data.stopping) {
         int bytes = pack_read(entry, loaded, &samples[loaded], size - loaded > 65536 ? 65536 : size - loaded);
         if (bytes <= 0) {
             free(samples);
@@ -323,15 +330,17 @@ static int load_pending_effect(void)
 
 static void disc_thread(void *arg)
 {
-    while (1) {
+    while (!data.stopping) {
         WaitSema(data.disc_sema);
         int busy;
         do {
             busy = fill_stream(&data.speech);
             busy |= fill_stream(&data.music);
             busy |= load_pending_effect();
-        } while (busy);
+        } while (busy && !data.stopping);
     }
+    data.disc_stopped = 1;
+    ExitThread();
 }
 
 static int create_sema(int count)
@@ -410,6 +419,24 @@ void sound_device_close(void)
         for (int i = 0; i < data.num_channels; i++) {
             sound_device_stop_channel(i);
         }
+    }
+}
+
+void ps2_sound_shutdown(void)
+{
+    if (!data.initialized) {
+        return;
+    }
+    data.stopping = 1;
+    SignalSema(data.disc_sema);
+    unsigned int start = ps2_get_millis();
+    while (!(data.audio_stopped && data.disc_stopped) && ps2_get_millis() - start < SHUTDOWN_MILLIS) {
+        DelayThread(1000);
+    }
+    data.initialized = 0;
+    if (data.audio_stopped) {
+        // Without this, the sound chip keeps repeating the last fragment
+        audsrv_quit();
     }
 }
 

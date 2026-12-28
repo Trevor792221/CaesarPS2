@@ -8,7 +8,10 @@
 #include "input/joystick.h"
 #include "input/keyboard.h"
 #include "input/mouse.h"
+#include "game/system.h"
 
+#include <delaythread.h>
+#include <kernel.h>
 #include <libpad.h>
 #include <stdio.h>
 #include <string.h>
@@ -19,6 +22,15 @@
 #define PAD_SERVER 0x80000100
 #define PAD_SERVER_ROM 0x8000010f
 #define JOYSTICK_GUID "ps2-dualshock"
+
+// The same buttons as in Open PS2 Loader
+#define SHOULDER_BUTTONS (PAD_L1 | PAD_L2 | PAD_R1 | PAD_R2)
+#define EXIT_BUTTONS (SHOULDER_BUTTONS | PAD_START | PAD_SELECT)
+
+// Positions in the buffer that rom0:PADMAN fills
+#define BUFFER_STATE 4
+#define BUFFER_BUTTONS 10
+#define LOADER_RESET_MILLIS 1000
 
 enum {
     AXIS_CURSOR_X,
@@ -46,9 +58,24 @@ static struct {
     int buttons;
     int is_key_pressed; /**< The click button was pressed on the on-screen keyboard */
     int select_used;
+    int is_combination; /**< Buttons are used to leave the game */
 } data;
 
 static uint8_t pad_buffer[256] __attribute__((aligned(64)));
+
+// pad_open.S
+int ps2_pad_open(int port, int slot, void *buffer);
+uint32_t ps2_pad_open_caller;
+
+extern uint32_t _ftext[];
+extern uint32_t _etext[];
+
+/** @return True if the program that started the game watches the controller for its own button combination */
+static int is_watched_by_loader(void)
+{
+    return ps2_pad_open_caller &&
+        (ps2_pad_open_caller < (uint32_t) _ftext || ps2_pad_open_caller >= (uint32_t) _etext);
+}
 
 static void add_mapping(joystick_model *model, mapping_action action, joystick_element type, int id, int position)
 {
@@ -76,7 +103,7 @@ void ps2_pad_init(void)
         ps2_boot_fail("The controller driver does not respond.");
     }
     padInit(0);
-    if (!padPortOpen(PORT, SLOT, pad_buffer)) {
+    if (!ps2_pad_open(PORT, SLOT, pad_buffer)) {
         printf("Unable to open controller port\n");
     }
 
@@ -159,6 +186,23 @@ static int digital_axis(int buttons, int negative, int positive)
     return ((buttons & positive) ? 1 : 0) - ((buttons & negative) ? 1 : 0);
 }
 
+void ps2_pad_press_exit_buttons(void)
+{
+    if (!is_watched_by_loader()) {
+        return;
+    }
+    padPortClose(PORT, SLOT); // the driver no longer writes to the buffer
+    volatile uint8_t *buffer = (volatile uint8_t *) UNCACHED_SEG(pad_buffer);
+    unsigned int start = ps2_get_millis();
+    while (ps2_get_millis() - start < LOADER_RESET_MILLIS) {
+        // Pressed buttons are 0, in the order of the hardware
+        buffer[BUFFER_BUTTONS] = 0xff & ~EXIT_BUTTONS;
+        buffer[BUFFER_BUTTONS + 1] = 0xff & ~(EXIT_BUTTONS >> 8);
+        buffer[BUFFER_STATE] = PAD_STATE_STABLE;
+        DelayThread(1000);
+    }
+}
+
 void ps2_pad_update(void)
 {
     struct padButtonStatus status;
@@ -170,6 +214,19 @@ void ps2_pad_update(void)
         return;
     }
     int buttons = 0xffff ^ status.btns;
+    if ((buttons & SHOULDER_BUTTONS) == SHOULDER_BUTTONS) {
+        // The start of a button combination of the loader. Without a loader, we have to do it
+        if ((buttons & EXIT_BUTTONS) == EXIT_BUTTONS && !is_watched_by_loader()) {
+            system_exit();
+        }
+        data.is_combination = 1;
+        data.select_used = data.buttons & PAD_SELECT; // do not show the keyboard
+    }
+    if (data.is_combination) {
+        // Ignored until all are released, also when returning from the menu of the loader
+        data.is_combination = buttons != 0;
+        buttons = 0;
+    }
     int pressed = buttons & ~data.buttons;
     int released = data.buttons & ~buttons;
     data.buttons = buttons;

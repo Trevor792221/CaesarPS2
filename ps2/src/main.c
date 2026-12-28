@@ -28,6 +28,7 @@
 #include <timer.h>
 
 #define DRIVER_TIMEOUT_MILLIS 5000
+#define EXIT_TIMEOUT_MILLIS 5000
 #define MAX_MODULE_ID 0x7fff
 
 extern unsigned char libsd_irx[];
@@ -127,6 +128,24 @@ static void run_frame(void)
     ps2_screen_present();
 }
 
+/** Returns to the program that started the game, or to the browser of the console */
+static void leave_game(void)
+{
+    game_exit(); // saves the settings
+    ps2_sound_shutdown();
+    ps2_screen_off();
+    ps2_pad_press_exit_buttons();
+
+    // Stop all drivers, also when one of them does not respond
+    unsigned int start = ps2_get_millis();
+    while (!SifIopReset("", 0) && ps2_get_millis() - start < EXIT_TIMEOUT_MILLIS) {}
+    while (!SifIopSync() && ps2_get_millis() - start < EXIT_TIMEOUT_MILLIS) {}
+    SifInitRpc(0);
+    SifExitRpc();
+    // Loaders replace this function, unlike LoadExecPS2
+    Exit(0);
+}
+
 int main(int argc, char **argv)
 {
     ChangeThreadPriority(GetThreadId(), THREAD_PRIORITY_MAIN);
@@ -168,8 +187,7 @@ int main(int argc, char **argv)
         run_frame();
     }
 
-    game_exit(); // saves the settings
-    LoadExecPS2("rom0:OSDSYS", 0, NULL);
+    leave_game();
     return 0;
 }
 

@@ -11,7 +11,7 @@ enum {
 };
 
 /** Shown when starting and after a crash. Increase it with every release of the program */
-#define PS2_BUILD "4"
+#define PS2_BUILD "5"
 
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 480
@@ -42,11 +42,14 @@ void ps2_screen_show_canvas(void);
 /** Puts the canvas on the screen */
 void ps2_screen_present(void);
 int ps2_screen_is_exit_requested(void);
+void ps2_screen_off(void);
 
 // sound.c
 void ps2_sound_set_available(int available);
 /** Removes effects that are not playing from memory */
 void ps2_sound_free_memory(void);
+/** Stops all sound. It cannot be started again */
+void ps2_sound_shutdown(void);
 
 // pad.c
 void ps2_pad_init(void);
@@ -54,6 +57,11 @@ void ps2_pad_init(void);
 int ps2_pad_buttons(void);
 /** Reads the controller and translates it to input for the game */
 void ps2_pad_update(void);
+/**
+ * Leaves the game the way the loader that started it does with its own button combination.
+ * Returns when there is no such loader. Turn the screen off first.
+ */
+void ps2_pad_press_exit_buttons(void);
 
 // memcard.c
 typedef struct {
