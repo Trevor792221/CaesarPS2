@@ -11,7 +11,7 @@ enum {
 };
 
 /** Shown when starting and after a crash. Increase it with every release of the program */
-#define PS2_BUILD "3"
+#define PS2_BUILD "4"
 
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 480

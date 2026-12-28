@@ -4,7 +4,7 @@ BUILD = ../build/obj
 
 SOURCES = $(shell find $(JULIUS) -name '*.c' -not -path '*/platform/*' -not -name backtrace.c -not -name screenshot.c)
 EE_OBJS = $(patsubst $(JULIUS)/%.c,$(BUILD)/julius/%.o,$(SOURCES)) \
-	$(patsubst src/%.c,$(BUILD)/ps2/%.o,$(wildcard src/*.c)) $(BUILD)/ps2/crash_handler.o \
+	$(patsubst src/%.c,$(BUILD)/ps2/%.o,$(wildcard src/*.c)) $(BUILD)/ps2/crash_handler.o $(BUILD)/gskit/gsInit.o \
 	$(BUILD)/libsd_irx.o $(BUILD)/audsrv_irx.o
 
 EE_BIN = ../build/julius.elf
@@ -28,6 +28,11 @@ $(BUILD)/ps2/%.o: src/%.c
 $(BUILD)/ps2/crash_handler.o: src/crash_handler.S
 	@mkdir -p $(@D)
 	$(EE_C_COMPILE) -c $< -o $@
+
+# Replaces the version in libgskit, see the comment in the file
+$(BUILD)/gskit/gsInit.o: gskit/gsInit.c
+	@mkdir -p $(@D)
+	$(EE_C_COMPILE) -DF_gsKit_init_screen=1 -fno-delayed-branch -Wa,-O0 -c $< -o $@
 
 $(BUILD)/%_irx.c: $(PS2SDK)/iop/irx/%.irx
 	@mkdir -p $(@D)
